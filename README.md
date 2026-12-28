@@ -7,7 +7,8 @@ Part Trace: a phone web page that reads a VIN or car part number with the camera
 - Scans live. Barcodes are read on the phone (Code 39, Code 93, Code 128, Codabar, ITF, UPC, EAN, Data Matrix, QR, PDF417, Aztec); printed numbers are read by Claude from a still frame.
 - Picks the part number out of shipping labels that mark their fields, and asks which one when a label has several barcodes.
 - Checks a VIN's check digit, then works out the maker and model year from the VIN itself.
-- Searches the public web for dealer listings, store replacements and nearby sellers, and shows only links the search returned.
+- Searches the public web for dealer listings and nearby sellers, and shows only links the search returned.
+- Searches AutoZone, O'Reilly, Advance, NAPA and a group of online stores one by one. They list parts by car rather than by the car maker's number, so each is searched by car and part name, and a result from any other site is dropped.
 - Uses only the first 11 characters of a VIN in searches. The link to the government (NHTSA) decoder carries the full VIN.
 - Keeps the ZIP code and past scans in the phone's browser.
 
@@ -26,7 +27,7 @@ The live camera works in a phone browser such as Safari or Chrome, not inside th
 ## Limits
 
 - It cannot see live store stock. Prices and fit come from web search and can be out of date.
-- The parts store search links have not been checked.
+- The "See all" store links have not been opened. The AutoZone, Advance and NAPA formats match links published elsewhere; O'Reilly uses a Google search of its site.
 - It has been tested with a simulated camera only, not with a real phone or live searches.
 
 ## Tests
@@ -38,4 +39,4 @@ npm run test:lookup
 npm run test:scanner
 ```
 
-Both drive the page in a browser with Claude stubbed out. `test:scanner` shows the live scanner simulated labels and fails if one is misread. `test:lookup` only prints what the page shows, so read its output.
+Both drive the page in a browser with Claude stubbed out. `test:scanner` shows the live scanner simulated labels and fails if one is misread. `test:lookup` checks part, VIN, store and nearby results.

@@ -1,20 +1,40 @@
-// Prints the page's state after photo scans, typed numbers and part searches, with Claude stubbed out.
-const path=require('path'),{chromium}=require('playwright');
-const PAGE='file://'+path.join(__dirname,'..','index.html');
-(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}});
-p.on('pageerror',e=>console.log('ERR',e.message));
-await p.route('**/*',r=>{const u=r.request().url();if(u.startsWith('file:')||u.startsWith('blob:'))return r.continue();r.abort()});
-await p.addInitScript(()=>{window.qs=[];const s=async(q,o)=>{qs.push(q);const src=[{url:'https://parts.example.com/p/04465-33450',title:'Pad kit 04465-33450'},{url:'https://x.example.com/a',title:'<b>other</b>'}];
- return{text:JSON.stringify(q.includes('whose VIN')?{vehicle:'2003 Honda Accord EX V6',engine:'3.0L V6',sure:'High',note:'ok'}:{found:true,name:'Front brake pads',brand:'Toyota',fits:'2007 to 2011 Camry',offers:[{seller:'Example Toyota',title:'Pad kit',number:'04465-33450',price:'$61.20',url:src[0].url},{seller:'Fake',price:'$1',url:'https://made-up.example.com/'}]}),sources:src}};
- s.limits=async()=>({images:true,webSearch:true});s.json=async q=>{qs.push(q);return window.vis};window.claude={use:async n=>n==='sample'?s:null}});
-await p.goto(PAGE);await p.waitForFunction(()=>window.ZXingWASM);await p.waitForTimeout(300);await p.evaluate(()=>{zip='30303'});
-
-const st=async l=>console.log(l,await p.evaluate(()=>[...['num','state','say','name','dh','offers','sn','soff','nn','places'].map(i=>document.getElementById(i).innerText.replace(/\n/g,' | ')),document.documentElement.scrollWidth]));
-const shot=async(num,rot)=>Buffer.from(await p.evaluate(async([num,rot])=>{bars(num);const g=document.getElementById('bars'),vb=g.viewBox.baseVal.width,d=g.firstChild.getAttribute('d');const c=document.createElement('canvas');c.width=1400;c.height=1400;const x=c.getContext('2d');x.fillStyle='#ddd';x.fillRect(0,0,1400,1400);if(rot){x.translate(1400,0);x.rotate(Math.PI/2)}x.fillStyle='#fff';x.fillRect(60,560,1280,300);x.translate(120,600);x.scale(1160/vb,20);x.fillStyle='#000';x.fill(new Path2D(d));return c.toDataURL('image/png').split(',')[1]},[num,rot]),'base64');
-for(const rot of[0,1]){await p.setInputFiles('#cam',{name:'a.png',mimeType:'image/png',buffer:await shot('1HGCM82633A004352',rot)});await p.waitForTimeout(2500);await st('VINbar'+rot)}
-await p.fill('#part','front brake pads');await p.click('#pf button');await p.waitForTimeout(300);await st('findpart');
-await p.evaluate(()=>window.vis={type:'part',number:'04465-33450',brand:'Toyota',unsure:false});await p.setInputFiles('#lib',{name:'a.png',mimeType:'image/png',buffer:await shot('SERIAL-1',0)});await p.waitForTimeout(2500);await st('part');
-await p.evaluate(()=>window.vis={type:'part',number:'0446S-3',unsure:true});await p.setInputFiles('#lib',{name:'a.png',mimeType:'image/png',buffer:await shot('SERIAL-1',0)});await p.waitForTimeout(2500);await st('unsure');
-await p.click('#t-type');await p.fill('#code','1HGCM82633A004353');await p.click('#f button');await p.waitForTimeout(200);await st('badvin');await p.click('#t-type');await p.click('#f button');await p.waitForTimeout(300);await st('forced');
-console.log('full VIN leaked to prompt:',await p.evaluate(()=>qs.some(q=>q.includes('A004352'))));
-await p.setViewportSize({width:360,height:740});await p.evaluate(()=>document.documentElement.dataset.theme='dark');await st('360');await b.close()})()
+// Drives photo scans, typed numbers, part searches and store lists, with Claude stubbed out. Exits 1 if a check fails.
+const path=require('path'),{chromium}=require('playwright'),bwip=require('bwip-js');
+const PAGE='file://'+path.join(__dirname,'..','index.html'),SHOTS=process.env.SHOTS;
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}});let bad=0;
+const check=(n,v,extra='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':extra)};
+p.on('pageerror',e=>check('no page error',false,e.message));
+await p.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());
+await p.addInitScript(()=>{window.qs=[];const page=(url,title)=>({url,title});
+ const s=async q=>{qs.push(q);const out=(d,src)=>({text:JSON.stringify(d),sources:src});
+  if(q.includes('whose VIN'))return out({vehicle:'2018 Kia Sportage LX',make:'Kia',engine:'2.4L',sure:'High'},[]);
+  if(q.includes('ZIP code'))return out({offers:[{seller:'Sample Kia parts',title:'12 Main St, Atlanta',number:'404-555-0100',url:'https://kia.example.com/x'}]},[page('https://kia.example.com/x','x')]);
+  if(q.includes('on autozone.com')){const u='https://www.autozone.com/external-engine/spark-plug/kia/sportage/2018';return out({offers:[{seller:'AutoZone',title:'Bosch Double Iridium spark plug',number:'96321',price:'$12.99',url:u},{seller:'AutoZone',title:'NGK Ruthenium HX spark plug',number:'96358',price:null,url:u},{seller:'Wrong site',title:'Not AutoZone',number:'1',url:'https://other.example.com/'}]},[page(u,'2018 Kia Sportage Spark Plugs'),page('https://other.example.com/','o')])}
+  if(q.includes('on oreillyauto.com'))throw{code:'rate_limited'};
+  if(q.includes('on shop')||/ on [a-z]+\.com/.test(q))return out({offers:[]},[]);
+  const src=[page('https://www.kiapartsnow.com/genuine/kia-plug~1885510060.html','Kia 18855-10060'),page('https://x.example.com/a','<b>other</b>')];
+  return out({found:true,name:'PLUG ASSY-SPARK',common_name:'Spark plug',brand:'Kia',vehicle:'2018 Kia Sportage 2.4L',fits:'2017 to 2020 Sportage',equivalents:'NGK 96569',offers:[{seller:'Unmatched',number:'1',url:src[1].url},{seller:'KiaPartsNow',number:'18855-10060',price:'$9.80',url:src[0].url},{seller:'Fake',price:'$1',url:'https://made-up.example.com/'}]},src)};
+ s.limits=async()=>({images:true,webSearch:true});s.json=async()=>window.vis;window.claude={use:async n=>n==='sample'?s:null}});
+await p.goto(PAGE);
+const t=i=>p.evaluate(i=>document.getElementById(i).innerText,i),until=async f=>{for(let i=0;i<60;i++){if(await p.evaluate(f))return true;await p.waitForTimeout(100)}return false};
+const shot=async n=>SHOTS&&p.screenshot({path:path.join(SHOTS,n+'.png'),fullPage:true});
+const photo=async(k,v)=>p.setInputFiles('#lib',{name:'a.png',mimeType:'image/png',buffer:await bwip.toBuffer({bcid:k,text:v,scale:4,height:14,backgroundcolor:'FFFFFF',paddingwidth:12,paddingheight:12})});
+const settled=()=>until(()=>document.getElementById('state').textContent==='Traced'&&!document.querySelector('.wait'));
+await photo('code128','18855-10060');await until(()=>!document.getElementById('shops').hidden);await settled();
+check('part traced from a photo',(await t('num'))==='18855-10060');
+const o=await t('offers');check('dealer with the exact number comes first',o.indexOf('KiaPartsNow')===0&&o.includes('Exact number match'),o);
+check('made-up dealer dropped',!o.includes('Fake'));
+const st=await t('soff');check('two AutoZone products from one page',st.includes('$12.99')&&st.includes('96358'),st);
+check('product from another site dropped',!st.includes('Not AutoZone'));check('a store that failed says so',st.includes('usage limit'),st);
+check('stores searched by car, not maker number',await p.evaluate(()=>qs.some(q=>q.includes('2018 Kia Sportage 2.4L Spark plug')&&q.includes('on autozone.com'))));
+const links=await p.evaluate(()=>[...document.querySelectorAll('.shop header a')].map(a=>decodeURIComponent(a.href)));check('five store links carry the car and part',links.length===5&&links.every(x=>x.includes('Kia Sportage 2.4L Spark plug')),links.join());
+check('web text is not markup',await p.evaluate(()=>!document.querySelector('#md b b'))&&!(await t('more')).includes('undefined'));
+await p.fill('#zip','30303');await p.click('#zf button');await until(()=>document.getElementById('places').innerText.includes('404'));check('places near the ZIP',(await t('places')).includes('Sample Kia parts'));await shot('part');
+await p.fill('#car','2019 Kia Sorento 3.3L');await p.click('#cf button');await settled();check('changing the car searches again',await p.evaluate(()=>qs.some(q=>q.includes('2019 Kia Sorento 3.3L Spark plug'))));
+await photo('code39','1HGCM82633A004352');await until(()=>document.getElementById('name').textContent.includes('LX'));check('VIN photo',(await t('name')).includes('2018 Kia Sportage'));await shot('vin');
+await p.fill('#part','spark plug');await p.click('#pf button');await until(()=>!document.getElementById('shops').hidden);await settled();check('part for a VIN fills the stores',(await t('soff')).includes('$12.99'));
+check('full VIN never searched',!(await p.evaluate(()=>qs.some(q=>q.includes('A004352')))));
+await p.click('#t-type');await p.fill('#code','1HGCM82633A004353');await p.click('#f button');await p.waitForTimeout(300);check('bad VIN stopped',(await t('state'))==='Check it');
+await p.click('#t-recents');check('recents listed',(await t('log')).includes('18855-10060'));await p.click('#log button');check('recent reopens with stores',(await t('soff')).includes('AutoZone'));
+await p.setViewportSize({width:360,height:740});check('no sideways scroll at 360px',await p.evaluate(()=>document.documentElement.scrollWidth<=360));
+await b.close();console.log(bad?bad+' failed':'All passed');process.exit(bad?1:0)})();
