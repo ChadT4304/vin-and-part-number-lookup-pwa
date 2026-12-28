@@ -1,0 +1,12 @@
+{
+  "name": "vin-and-part-number-lookup-pwa",
+  "private": true,
+  "scripts": {
+    "test:lookup": "node tests/lookup.js",
+    "test:scanner": "node tests/scanner.js"
+  },
+  "devDependencies": {
+    "@zxing/library": "0.23.0",
+    "playwright": "1.63.0"
+  }
+}
