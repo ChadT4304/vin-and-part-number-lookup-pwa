@@ -4,7 +4,8 @@ Part Trace: a phone web page that reads a VIN or car part number with the camera
 
 ## What it does
 
-- Scans live. VIN barcodes are read on the phone; printed numbers are read by Claude from a still frame.
+- Scans live. Barcodes are read on the phone (Code 39, Code 93, Code 128, Codabar, ITF, UPC, EAN, Data Matrix, QR, PDF417, Aztec); printed numbers are read by Claude from a still frame.
+- Picks the part number out of shipping labels that mark their fields, and asks which one when a label has several barcodes.
 - Checks a VIN's check digit, then works out the maker and model year from the VIN itself.
 - Searches the public web for dealer listings, store replacements and nearby sellers, and shows only links the search returned.
 - Uses only the first 11 characters of a VIN in searches. The link to the government (NHTSA) decoder carries the full VIN.
@@ -12,13 +13,13 @@ Part Trace: a phone web page that reads a VIN or car part number with the camera
 
 ## Where it runs
 
-Everything is in `index.html`, built to run as a Claude artifact with these capabilities declared:
+The page is `index.html` plus `barcode-engine.js`, the barcode reader built from [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) by `npm run build:engine`. It is built to run as a Claude artifact with these capabilities declared:
 
 ```json
 {"sample": {"images": true, "webSearch": true}, "camera": {}}
 ```
 
-Reading printed numbers and all searches use `window.claude`, which exists only there. Hosted elsewhere, such as GitHub Pages, the page can read VIN barcodes and check VINs, but lookups will not work without a replacement backend. It has no web app manifest or service worker, so it does not work offline.
+Reading printed numbers and all searches use `window.claude`, which exists only there. Hosted elsewhere, such as GitHub Pages, the page can read barcodes and check VINs, but lookups will not work without a replacement backend. It has no web app manifest or service worker, so it does not work offline.
 
 The live camera works in a phone browser such as Safari or Chrome, not inside the Claude app.
 
@@ -37,4 +38,4 @@ npm run test:lookup
 npm run test:scanner
 ```
 
-These drive the page in a browser with Claude stubbed out and print what it shows. They have no pass or fail assertions, so read the output.
+Both drive the page in a browser with Claude stubbed out. `test:scanner` shows the live scanner simulated labels and fails if one is misread. `test:lookup` only prints what the page shows, so read its output.

@@ -3,10 +3,12 @@
   "private": true,
   "scripts": {
     "test:lookup": "node tests/lookup.js",
-    "test:scanner": "node tests/scanner.js"
+    "test:scanner": "node tests/scanner.js",
+    "build:engine": "node tools/build-engine.js"
   },
   "devDependencies": {
-    "@zxing/library": "0.23.0",
-    "playwright": "1.63.0"
+    "bwip-js": "4.11.4",
+    "playwright": "1.63.0",
+    "zxing-wasm": "3.1.9"
   }
 }
