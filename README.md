@@ -11,6 +11,7 @@ Part Trace: a phone web page that reads a VIN or car part number with the camera
 - Searches AutoZone, O'Reilly, Advance, NAPA and a group of online stores one by one. They list parts by car rather than by the car maker's number, so each is searched by car and part name, and a result from any other site is dropped.
 - Gives each result a picture link, which opens an image search for that part number. Pictures cannot load inside the page because the artifact host blocks remote images.
 - Uses only the first 11 characters of a VIN in searches. The link to the government (NHTSA) decoder carries the full VIN.
+- Diagnose tab: takes a trouble code, optionally with the car, mileage, symptoms or a photo, and lists the most common fixes with checks, then searches for service bulletins (TSBs) and recalls. Descriptions of brake loss, overheating, fuel smells and similar always show a stop-driving warning.
 - Keeps the ZIP code and past scans in the phone's browser.
 
 ## Where it runs
@@ -27,6 +28,7 @@ The live camera works in a phone browser such as Safari or Chrome, not inside th
 
 ## Limits
 
+- Diagnose finds only bulletins that are free and show up in web search. It has no access to paid dealer service systems.
 - It cannot see live store stock. Prices and fit come from web search and can be out of date.
 - The "See all" store links have not been opened. The AutoZone, Advance and NAPA formats match links published elsewhere; O'Reilly uses a Google search of its site.
 - It has been tested with a simulated camera only, not with a real phone or live searches.
@@ -38,7 +40,8 @@ npm install
 npx playwright install chromium
 npm run test:lookup
 npm run test:updates
+npm run test:diagnose
 npm run test:scanner
 ```
 
-All three drive the page in a browser with Claude stubbed out. `test:scanner` shows the live scanner simulated labels and fails if one is misread. `test:lookup` checks part, VIN, store and nearby results. `test:updates` checks that results follow the part on screen and that slow or failed searches can be retried.
+All four drive the page in a browser with Claude stubbed out. `test:scanner` shows the live scanner simulated labels and fails if one is misread. `test:lookup` checks part, VIN, store and nearby results. `test:updates` checks that results follow the part on screen and that slow or failed searches can be retried. `test:diagnose` covers the Diagnose tab.
