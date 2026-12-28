@@ -9,6 +9,7 @@ Part Trace: a phone web page that reads a VIN or car part number with the camera
 - Checks a VIN's check digit, then works out the maker and model year from the VIN itself.
 - Searches the public web for dealer listings and nearby sellers, and shows only links the search returned.
 - Searches AutoZone, O'Reilly, Advance, NAPA and a group of online stores one by one. They list parts by car rather than by the car maker's number, so each is searched by car and part name, and a result from any other site is dropped.
+- Gives each result a picture link, which opens an image search for that part number. Pictures cannot load inside the page because the artifact host blocks remote images.
 - Uses only the first 11 characters of a VIN in searches. The link to the government (NHTSA) decoder carries the full VIN.
 - Keeps the ZIP code and past scans in the phone's browser.
 

@@ -77,7 +77,9 @@ dl{display:grid;grid-template-columns:auto 1fr}dt,dd{margin:0;padding:13px 0;bor
 .shop{padding:14px 0 4px;border-top:1px solid var(--line)}.shop:first-child{border-top:0}
 .shop header{display:flex;justify-content:space-between;align-items:center;gap:12px}.shop h3{margin:0;font-size:19px;font-weight:700}
 .shop header a{display:grid;place-items:center;min-height:36px;padding:0 15px;border-radius:18px;background:var(--fill);font-size:15px;font-weight:600;text-decoration:none;position:relative}.shop header a::after{content:"";position:absolute;inset:-4px}
-.shop>p{margin:2px 0 12px;font-size:15px;color:var(--mute)}.shop .row:nth-of-type(1){border-top:0}
+.shop>p{margin:2px 0 12px;font-size:15px;color:var(--mute)}.shop .item:nth-of-type(1){border-top:0}
+.item{border-top:1px solid var(--line);padding-bottom:6px}.item:first-child{border-top:0}.item .row{border:0;padding-bottom:0;min-height:48px}
+.look{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding-right:14px;font-size:15px;font-weight:600;text-decoration:none}.look svg{width:18px;height:18px}.look::after{content:"";width:6px;height:6px;border:solid;border-width:2px 2px 0 0;transform:rotate(45deg)}
 .wait{animation:p .9s infinite alternate ease-in-out}
 details{background:var(--card);border-radius:26px;padding:0 18px;margin-top:12px}summary{min-height:54px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600;color:var(--tint);list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"";width:8px;height:8px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:3px}details[open] summary::after{transform:rotate(225deg)}
 .chips{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chips a{flex:none;display:grid;place-items:center;min-height:46px;padding:0 18px;border-radius:23px;background:var(--card);font-weight:600;text-decoration:none}
@@ -249,10 +251,13 @@ function clear(){document.body.classList.remove('done');$('picks').hidden=true;f
 function facts(a){$('facts').replaceChildren(...a.filter(x=>x[1]).flatMap(([k,v])=>[el('dt',k),el('dd',v)]))}
 const link=(u,t)=>{const a=el('a',t||u);a.href=u;a.target='_blank';a.rel='noopener';return a};
 function row(url,title,sub,price,good){const a=link(url,''),d=el('span');d.append(el('b',title));if(sub)d.append(el('span',sub));if(good)d.append(el('span',good,'yes'));a.className='row';a.replaceChildren(d,el('strong',price||''));return a}
+// Pictures from other sites can't load inside this page, so each result opens an image search for its own number
+function item(r,name,number,brand){const num=bare(number).length>3?'"'+number+'"':'',a=link('https://www.google.com/search?tbm=isch&q='+encodeURIComponent([brand,num,name].filter(Boolean).join(' ')),'See picture'),d=el('div',null,'item'),i=document.querySelector('#lib').previousElementSibling.cloneNode(true);
+ a.className='look';a.setAttribute('aria-label','See pictures of '+[name,number].filter(Boolean).join(' '));a.prepend(i);d.append(r,a);return d}
 function deals(c,h){$('deal').hidden=false;$('dh').textContent=h;
  const o=(c.offers||[]).map(x=>{const w=c.vin?bare(x.number):bare(c.pn||c.n);return{...x,hit:w.length>3&&bare(x.url+' '+x.srcTitle).includes(w)}}).sort((a,b)=>b.hit-a.hit||!!b.price-!!a.price);
  $('dn').textContent=o.length?'Checked '+c.when+'. Tap one to open its page.':'No open dealer page came up. It may be discontinued, replaced by a newer number, or listed only behind a login.';
- $('offers').replaceChildren(...o.map(x=>row(x.url,x.seller||new URL(x.url).hostname,x.number||x.title,x.price,x.hit?'Exact number match':'')));
+ $('offers').replaceChildren(...o.map(x=>item(row(x.url,x.seller||new URL(x.url).hostname,x.number||x.title,x.price,x.hit?'Exact number match':''),partOf(c)||x.title,x.number||(c.vin?'':c.pn||c.n),c.brand)));
  const n=c.vin&&o.find(x=>bare(x.number).length>3)?.number;$('next').hidden=!n;if(n){const b=el('button','Look up '+n);b.type='button';b.onclick=()=>{$('shot').hidden=true;scrollTo({top:0});trace(n,{})};$('next').replaceChildren(b)}
  const q=c.vin?c.name+' '+(c.part||'')+' OEM part number dealer':'"'+(c.pn||c.n)+'" '+(c.brand||'')+' OEM part dealer';
  $('md').open=false;$('more').replaceChildren(...(c.more||[]).map(s=>row(s.url,s.title||s.url,new URL(s.url).hostname.replace(/^www\./,''))),row('https://www.google.com/search?q='+encodeURIComponent(q),'Search Google for it'))}
@@ -267,7 +272,7 @@ function local(c){$('shops').hidden=$('near').hidden=false;const car=carOf(c),q=
  $('cf').hidden=!!c.vin;if(document.activeElement!==$('car'))$('car').value=car;
  $('sn').textContent=car?partOf(c)+' for '+car+'. Match the engine size before you buy.':'Add your car to see which store parts fit it.';
  $('soff').replaceChildren(...STORES.map(([n,,f])=>{const d=el('div',null,'shop'),h=el('header'),g=got[n],a=link(f(q),'See all');a.setAttribute('aria-label','See all at '+n);h.append(el('h3',n),a);d.append(h);
-  if(g?.offers?.length)d.append(...g.offers.slice(0,3).map(x=>row(x.url,x.title||x.number,[n==='Online stores'?x.seller:'',x.number].filter(Boolean).join(', '),x.price)));
+  if(g?.offers?.length)d.append(...g.offers.slice(0,3).map(x=>item(row(x.url,x.title||x.number,[n==='Online stores'?x.seller:'',x.number].filter(Boolean).join(', '),x.price),x.title,x.number)));
   else d.append(wait(n)?el('p','Searching','wait'):el('p',g?.err||(g?'No listing came up. See all opens its own search.':'Not checked yet.')));return d}));
  $('nh').textContent=zip?'Near '+zip:'Near you';const pl=c.pzip===zip?c.places:null;
  $('nn').textContent=!zip?'Add your ZIP code to see dealers, parts stores and salvage yards around you.':wait('near')?'Finding dealers, parts stores and salvage yards.':c.pErr||(pl?.length?'Call first and read them the part number.':'No places came up in search. Try a map below.');
