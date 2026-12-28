@@ -37,7 +37,8 @@ The live camera works in a phone browser such as Safari or Chrome, not inside th
 npm install
 npx playwright install chromium
 npm run test:lookup
+npm run test:updates
 npm run test:scanner
 ```
 
-Both drive the page in a browser with Claude stubbed out. `test:scanner` shows the live scanner simulated labels and fails if one is misread. `test:lookup` checks part, VIN, store and nearby results.
+All three drive the page in a browser with Claude stubbed out. `test:scanner` shows the live scanner simulated labels and fails if one is misread. `test:lookup` checks part, VIN, store and nearby results. `test:updates` checks that results follow the part on screen and that slow or failed searches can be retried.

@@ -4,7 +4,8 @@
   "scripts": {
     "test:lookup": "node tests/lookup.js",
     "test:scanner": "node tests/scanner.js",
-    "build:engine": "node tools/build-engine.js"
+    "build:engine": "node tools/build-engine.js",
+    "test:updates": "node tests/updates.js"
   },
   "devDependencies": {
     "bwip-js": "4.11.4",
