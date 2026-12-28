@@ -6,7 +6,8 @@
     "test:scanner": "node tests/scanner.js",
     "build:engine": "node tools/build-engine.js",
     "test:updates": "node tests/updates.js",
-    "test:diagnose": "node tests/diagnose.js"
+    "test:diagnose": "node tests/diagnose.js",
+    "test:recents": "node tests/recents.js"
   },
   "devDependencies": {
     "bwip-js": "4.11.4",

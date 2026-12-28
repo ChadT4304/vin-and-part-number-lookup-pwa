@@ -12,7 +12,7 @@ Part Trace: a phone web page that reads a VIN or car part number with the camera
 - Gives each result a picture link, which opens an image search for that part number. Pictures cannot load inside the page because the artifact host blocks remote images.
 - Uses only the first 11 characters of a VIN in searches. The link to the government (NHTSA) decoder carries the full VIN.
 - Diagnose tab: takes a trouble code, optionally with the car, mileage, symptoms or a photo, and lists the most common fixes with checks, then searches for service bulletins (TSBs) and recalls. Descriptions of brake loss, overheating, fuel smells and similar always show a stop-driving warning.
-- Keeps the ZIP code and past scans in the phone's browser.
+- Keeps recent cars, parts, diagnoses and the ZIP code in a private part of the viewer's own Claude account, with the browser as a fallback. A scan is listed at once, even if its lookup fails.
 
 ## Where it runs
 
@@ -41,7 +41,8 @@ npx playwright install chromium
 npm run test:lookup
 npm run test:updates
 npm run test:diagnose
+npm run test:recents
 npm run test:scanner
 ```
 
-All four drive the page in a browser with Claude stubbed out. `test:scanner` shows the live scanner simulated labels and fails if one is misread. `test:lookup` checks part, VIN, store and nearby results. `test:updates` checks that results follow the part on screen and that slow or failed searches can be retried. `test:diagnose` covers the Diagnose tab.
+All five drive the page in a browser with Claude stubbed out. `test:scanner` shows the live scanner simulated labels and fails if one is misread. `test:lookup` checks part, VIN, store and nearby results. `test:updates` checks that results follow the part on screen and that slow or failed searches can be retried. `test:diagnose` covers the Diagnose tab. `test:recents` checks that the list survives reopening where the browser blocks saving.
